@@ -1,0 +1,8 @@
+{
+  "units": [
+    { "asset_id": "1001", "vin": "1xktest0000000001", "group": "Chicago", "unit_number": "501", "type": "Truck", "year": "2022", "make": "Kenworth", "model": "T680", "odometer_miles": "412,350", "engine_hours": "9120.5", "license_number": "P123456", "status": "Active", "tag": "" },
+    { "asset_id": "1002", "vin": "1UYTEST0000000002", "group": "Chicago", "unit_number": "T-88", "type": "Dry Van Trailer", "year": "2019", "make": "Utility", "model": "4000D-X", "odometer_miles": "0", "engine_hours": "", "license_number": "", "status": "active", "tag": "reefer 50%" },
+    { "asset_id": "1003", "vin": "", "group": "", "unit_number": "Forklift 1", "type": "Equipment", "year": "n/a", "make": "Toyota", "model": "", "odometer_miles": "", "engine_hours": "-4", "license_number": "", "status": "active", "tag": "" },
+    { "asset_id": "", "vin": "", "unit_number": "ghost" }
+  ]
+}

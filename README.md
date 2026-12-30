@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Warehouse
 
-## Getting Started
+Units, parts, purchasing and repair orders for Chicago Terminal. Replaces Fleetrock and talks to ShopOS through an API.
 
-First, run the development server:
+Built so far (stage 1): sign-in and invites, roles, units, and the unit import from Fleetrock.
+
+## Run it locally
+
+Needs Node 24, pnpm, Docker and the Supabase CLI.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
+supabase start              # ports 56321-56324, so it can run next to ShopOS
+cp .env.example .env.local  # fill in the keys printed by `supabase status`
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`supabase start` loads `supabase/seed.sql` into a new database: one account per role, `admin@warehouse.test`, `parts@warehouse.test` and so on, password `warehouse-local`. Emails sent locally appear at http://127.0.0.1:56324.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Commands
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | code checks |
+| `pnpm test:db` | tests the access rules in the local database |
+| `pnpm db:types` | regenerates `src/types/database.ts` after a migration |
+| `pnpm admin:create name@example.com "Full Name"` | invites the first admin |
+| `pnpm import:units --dry-run` | compares units with Fleetrock, writes nothing |
+| `pnpm import:units` | imports units; safe to repeat |
 
-## Learn More
+The scripts use the database in `.env.local`. Check `SUPABASE_URL` before running them.
 
-To learn more about Next.js, take a look at the following resources:
+## Where things go
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `src/app/(dashboard)/<module>`: pages. No business rules.
+- `src/server/<module>`: business rules, used by the pages and later by the ShopOS API.
+- `supabase/migrations`: schema and access rules (RLS). `supabase/tests`: tests for them.
+- `scripts/import`: Fleetrock import, run by hand.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Rules worth knowing
 
-## Deploy on Vercel
+- Access is enforced in the database. Every new table needs RLS policies and explicit grants, and a check in `supabase/tests`.
+- `createClient()` acts as the signed-in user. `createAdminClient()` bypasses RLS: use it only when a user's own session cannot do the job.
+- A user can hold several roles. Admins cannot change their own access, so one admin always remains.
+- Units are read-only in the app until the switch from Fleetrock, because a new import would overwrite edits.
+- Dates are stored in UTC and shown in Chicago time.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`docker build -t warehouse .`, then run it with the three `SUPABASE_*` variables. In the hosted Supabase project:
+
+- turn off "Allow new users to sign up", and keep the email provider on;
+- set the Site URL to the app's address and configure SMTP;
+- copy the invite and recovery emails from `supabase/templates`: the links must open `/set-password`.
